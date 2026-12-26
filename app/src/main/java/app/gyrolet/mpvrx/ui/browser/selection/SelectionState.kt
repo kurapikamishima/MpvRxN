@@ -34,14 +34,15 @@ data class SelectionState<ID>(
   fun isSelected(id: ID): Boolean = selectedIds.contains(id)
 
   /**
-   * Toggle selection of an item
+   * Toggle selection of an item (preserves selection order)
    */
   fun toggle(id: ID): SelectionState<ID> {
     val isCurrentlySelected = selectedIds.contains(id)
-    val nextSelectedIds = if (isCurrentlySelected) {
-      selectedIds - id
+    val nextSelectedIds = LinkedHashSet(selectedIds)
+    if (isCurrentlySelected) {
+      nextSelectedIds.remove(id)
     } else {
-      selectedIds + id
+      nextSelectedIds.add(id)
     }
     return copy(
       selectedIds = nextSelectedIds,
@@ -56,10 +57,13 @@ data class SelectionState<ID>(
   /**
    * Select an item without toggling it off.
    */
-  fun select(id: ID): SelectionState<ID> = copy(
-    selectedIds = selectedIds + id,
-    lastSelectedId = id,
-  )
+  fun select(id: ID): SelectionState<ID> {
+    val nextSelectedIds = LinkedHashSet(selectedIds).apply { add(id) }
+    return copy(
+      selectedIds = nextSelectedIds,
+      lastSelectedId = id,
+    )
+  }
 
   /**
    * Clear all selections
@@ -70,7 +74,7 @@ data class SelectionState<ID>(
    * Select all items
    */
   fun selectAll(ids: List<ID>): SelectionState<ID> = copy(
-    selectedIds = ids.toSet(),
+    selectedIds = LinkedHashSet(ids),
     lastSelectedId = ids.lastOrNull(),
   )
 
@@ -78,8 +82,12 @@ data class SelectionState<ID>(
    * Invert selection (select unselected, unselect selected)
    */
   fun invertSelection(ids: List<ID>): SelectionState<ID> {
-    val allIds = ids.toSet()
-    val invertedIds = allIds - selectedIds
+    val invertedIds = LinkedHashSet<ID>(ids.size)
+    for (id in ids) {
+      if (!selectedIds.contains(id)) {
+        invertedIds.add(id)
+      }
+    }
     return copy(
       selectedIds = invertedIds,
       lastSelectedId = invertedIds.lastOrNull(),
@@ -104,19 +112,23 @@ data class SelectionState<ID>(
     val start = minOf(startIndex, endIndex)
     val end = maxOf(startIndex, endIndex)
     val idsInRange = allIds.subList(start, end + 1)
+    val nextSelectedIds = LinkedHashSet(selectedIds).apply { addAll(idsInRange) }
 
     return copy(
-      selectedIds = selectedIds + idsInRange,
+      selectedIds = nextSelectedIds,
       lastSelectedId = targetId,
     )
   }
 
   /**
-   * Get selected items from a list
+   * Get selected items in the order they were selected
    */
   fun <T> getSelected(
     items: List<T>,
     getId: (T) -> ID,
-  ): List<T> = items.filter { selectedIds.contains(getId(it)) }
+  ): List<T> {
+    if (selectedIds.isEmpty()) return emptyList()
+    val itemsById = items.associateBy(getId)
+    return selectedIds.mapNotNull { itemsById[it] }
+  }
 }
-
