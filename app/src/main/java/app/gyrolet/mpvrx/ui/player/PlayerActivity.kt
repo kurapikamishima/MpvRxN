@@ -537,6 +537,14 @@ class PlayerActivity :
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    if (playerPreferences.videoOpenAnimation.get() == VideoOpenAnimation.None) {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+      } else {
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+      }
+    }
 
     // Set orientation before setContentView() so the window is created
     // directly in the correct orientation, eliminating the portrait→landscape
