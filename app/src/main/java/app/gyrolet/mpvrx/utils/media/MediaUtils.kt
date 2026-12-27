@@ -83,7 +83,7 @@ object MediaUtils {
             subtitleTracks = subtitleTracks,
             lookupHints = lookupHints,
           )
-          context.startActivity(intent)
+          startPlayerActivity(context, intent)
           return
         }
 
@@ -126,9 +126,24 @@ object MediaUtils {
       subtitleTracks = subtitleTracks,
       lookupHints = lookupHints,
     )
-    context.startActivity(intent)
+    startPlayerActivity(context, intent)
   }
+fun startPlayerActivity(context: Context, intent: Intent) {
+    val disableOpenAnim =
+      runCatching {
+        org.koin.core.context.GlobalContext.get()
+          .get<app.gyrolet.mpvrx.preferences.PlayerPreferences>()
+          .videoOpenAnimation.get() == app.gyrolet.mpvrx.ui.player.VideoOpenAnimation.None
+      }.getOrDefault(false)
 
+    if (disableOpenAnim) {
+      intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+      val options = android.app.ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle()
+      context.startActivity(intent, options)
+    } else {
+      context.startActivity(intent)
+    }
+}
   private fun applyPlaybackExtras(
     intent: Intent,
     launchSource: String?,
