@@ -229,7 +229,7 @@ class SelectionManager<T, ID>(
       intent.putParcelableArrayListExtra("playlist", ArrayList(videos.map { it.uri }))
       intent.putExtra("playlist_index", 0)
       intent.putExtra("launch_source", "playlist")
-      context.startActivity(intent)
+      MediaUtils.startPlayerActivity(context, intent)
     }
 
     // Clear selection after starting playback
