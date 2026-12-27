@@ -37,30 +37,45 @@ jobs:
         run: |
           set -e
           STANDARD_RELEASE_DIR="app/build/outputs/apk/standard/release"
-          
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+
           if [ -z "${{ secrets.MPVRXN_KEYSTORE_BASE64 }}" ]; then
-            echo "MPVRXN_KEYSTORE_BASE64 secret is not available. Skipping signing step."
-            exit 0
+            echo "Generating temporary keystore for personal signed build..."
+            keytool -genkeypair -noprompt \
+              -keystore release.keystore \
+              -alias mykey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass android \
+              -keypass android \
+              -dname "CN=MpvRxN,OU=Personal,O=MpvRxN,L=Unknown,S=Unknown,C=US"
+            KEY_ALIAS="mykey"
+            STORE_PASS="android"
+            KEY_PASS="android"
+          else
+            echo "${{ secrets.MPVRXN_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+            KEY_ALIAS="${{ secrets.KEY_ALIAS }}"
+            STORE_PASS="${{ secrets.STORE_PASSWORD }}"
+            KEY_PASS="${{ secrets.KEY_PASSWORD }}"
           fi
-          
-          echo "${{ secrets.MPVRXN_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
-          
+
           find "$STANDARD_RELEASE_DIR" -name "app-standard-*-release-unsigned.apk" -type f | while read -r apk; do
             signed_apk="${apk/-unsigned/}"
-          
-            $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
+
+            "$APKSIGNER" sign \
               --ks release.keystore \
-              --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
-              --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" \
-              --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$STORE_PASS" \
+              --key-pass "pass:$KEY_PASS" \
               --out "$signed_apk" \
               "$apk"
-          
-            $ANDROID_HOME/build-tools/34.0.0/apksigner verify "$signed_apk"
+
+            "$APKSIGNER" verify "$signed_apk"
             rm "$apk"
           done
-          
-          rm release.keystore
+
+          rm -f release.keystore
           echo "APKs signed and verified successfully."
 
       - name: Upload app-arm64-v8a Artifact
