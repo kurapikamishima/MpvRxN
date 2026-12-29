@@ -3133,12 +3133,46 @@ class PlayerViewModel(
 
   // ==================== Brightness & Volume ====================
 
+  private var hasPromptedWriteSettings = false
+
   fun changeBrightnessTo(brightness: Float) {
     val coercedBrightness = brightness.coerceIn(0f, 1f)
-    host.hostWindow.attributes =
-      host.hostWindow.attributes.apply {
-        screenBrightness = coercedBrightness
+
+    if (Settings.System.canWrite(host.context)) {
+      val systemBrightness = (coercedBrightness * 255f).roundToInt().coerceIn(0, 255)
+      runCatching {
+        Settings.System.putInt(
+          host.hostContentResolver,
+          Settings.System.SCREEN_BRIGHTNESS,
+          systemBrightness,
+        )
       }
+      host.hostWindow.attributes =
+        host.hostWindow.attributes.apply {
+          screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    } else {
+      if (!hasPromptedWriteSettings) {
+        hasPromptedWriteSettings = true
+        Toast.makeText(
+          host.context,
+          "Allow 'Modify system settings' to sync tablet brightness",
+          Toast.LENGTH_LONG,
+        ).show()
+        val intent = Intent(
+          Settings.ACTION_MANAGE_WRITE_SETTINGS,
+          Uri.parse("package:${host.context.packageName}"),
+        ).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { host.context.startActivity(intent) }
+      }
+      host.hostWindow.attributes =
+        host.hostWindow.attributes.apply {
+          screenBrightness = coercedBrightness
+        }
+    }
+
     currentBrightness.value = coercedBrightness
 
     // Save brightness to preferences if enabled
