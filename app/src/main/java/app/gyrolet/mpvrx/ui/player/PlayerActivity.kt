@@ -702,8 +702,19 @@ class PlayerActivity :
           // freeze, unrelated to playlist generation. Every other loadfile
           // site in this class already does this; this was the one spot
           // that didn't.
-          lifecycleScope.launch(Dispatchers.Default) {
+          lifecycleScope.launch(Dispatchers.IO) {
+          val startPos =
+            if (playerPreferences.savePositionOnQuit.get() && mediaIdentifier.isNotBlank()) {
+              runCatching {
+                playbackStateRepository.getVideoDataByTitle(mediaIdentifier)?.lastPosition ?: 0
+              }.getOrDefault(0)
+            } else {
+              0
+            }
+          withContext(Dispatchers.Default) {
+            MPVLib.setPropertyString("start", if (startPos > 0) "+$startPos" else "none")
             player.playFile(playableUri)
+          }
           }
         }
       }
@@ -2884,6 +2895,7 @@ class PlayerActivity :
    * applies user preferences, and sets up metadata and media session.
    */
   private fun handleFileLoaded() {
+    MPVLib.setPropertyString("start", "none")
     // Extract fileName from intent only if not already set
     // This preserves fileName set in onNewIntent or onCreate
     if (fileName.isBlank()) {
@@ -3434,7 +3446,8 @@ class PlayerActivity :
     MPVLib.setPropertyDouble("video-zoom", state.videoZoom.toDouble())
     viewModel.setVideoZoom(state.videoZoom)
 
-    if (playerPreferences.savePositionOnQuit.get() && state.lastPosition != 0) {
+    val currentPos = readMpvIntSeconds("time-pos", 0)
+    if (playerPreferences.savePositionOnQuit.get() && state.lastPosition != 0 && kotlin.math.abs(currentPos - state.lastPosition) > 2) {
       MPVLib.setPropertyInt("time-pos", state.lastPosition)
     }
   }
@@ -3748,9 +3761,20 @@ class PlayerActivity :
         }
       } else {
         // Avoid blocking UI thread while mpv opens network streams (e.g., HLS).
-        lifecycleScope.launch(Dispatchers.Default) {
-          MPVLib.setPropertyString("vid", "no")
-          MPVLib.command("loadfile", uri)
+        lifecycleScope.launch(Dispatchers.IO) {
+          val startPos =
+            if (playerPreferences.savePositionOnQuit.get() && mediaIdentifier.isNotBlank()) {
+              runCatching {
+                playbackStateRepository.getVideoDataByTitle(mediaIdentifier)?.lastPosition ?: 0
+              }.getOrDefault(0)
+            } else {
+              0
+            }
+          withContext(Dispatchers.Default) {
+            MPVLib.setPropertyString("vid", "no")
+            MPVLib.setPropertyString("start", if (startPos > 0) "+$startPos" else "none")
+            MPVLib.command("loadfile", uri)
+          }
         }
       }
     }
