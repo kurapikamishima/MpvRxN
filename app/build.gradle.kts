@@ -17,7 +17,7 @@ android {
   compileSdk = 37
 
   defaultConfig {
-    applicationId = "app.gyrolet.mpvrxn.custom"
+    applicationId = "app.gyrolet.mpvrxn.custom2"
     minSdk = 26
     targetSdk = 36
     versionCode = 150
