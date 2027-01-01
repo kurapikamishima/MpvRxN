@@ -25,7 +25,7 @@ fun isSecondarySubtitleActive(): Boolean = getTrackSelectionId("secondary-sid") 
 fun subtitleAssOverrideValue(
   forceAssOverride: Boolean,
   secondarySubtitleActive: Boolean = isSecondarySubtitleActive(),
-): String = if (forceAssOverride || secondarySubtitleActive) "force" else "scale"
+): String = if (forceAssOverride || secondarySubtitleActive) "strip" else "scale"
 
 fun applySubtitleOverrides(forceAssOverride: Boolean) {
   val overrideValue = subtitleAssOverrideValue(forceAssOverride)
@@ -49,4 +49,3 @@ fun applySubtitleLayout(
   applySubtitleOverrides(forceAssOverride)
   applySubtitlePositions(primaryPosition)
 }
-
