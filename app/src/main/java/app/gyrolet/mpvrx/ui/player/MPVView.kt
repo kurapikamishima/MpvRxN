@@ -350,12 +350,12 @@ class MPVView(
     // If blank, MPV uses its default font
 
     if (subtitlesPreferences.overrideAssSubs.get()) {
-      MPVLib.setOptionString("sub-ass-override", "force")
+      MPVLib.setOptionString("sub-ass-override", "strip")
       MPVLib.setOptionString("sub-ass-justify", "yes")
-      MPVLib.setOptionString("secondary-sub-ass-override", "force")
+      MPVLib.setOptionString("secondary-sub-ass-override", "strip")
     } else {
-      MPVLib.setOptionString("sub-ass-override", "no")
-      MPVLib.setOptionString("secondary-sub-ass-override", "no")
+      MPVLib.setOptionString("sub-ass-override", "scale")
+      MPVLib.setOptionString("secondary-sub-ass-override", "scale")
     }
 
     // Typography and styling for both primary and secondary
@@ -388,6 +388,7 @@ class MPVView(
       MPVLib.setOptionString("${prefix}border-color", borderColor)
       MPVLib.setOptionString("${prefix}shadow-color", shadowColor)
       MPVLib.setOptionString("${prefix}border-size", borderSize)
+      MPVLib.setOptionString("${prefix}outline-size", borderSize)
       MPVLib.setOptionString("${prefix}border-style", borderStyle)
       MPVLib.setOptionString("${prefix}shadow-offset", shadowOffset)
       MPVLib.setOptionString("${prefix}scale", subScale)
@@ -566,4 +567,4 @@ class MPVView(
         },
     )
   }
-}
+  }
