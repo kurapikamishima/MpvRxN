@@ -535,7 +535,10 @@ class PlayerActivity :
     }
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge()
+    enableEdgeToEdge(
+      statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+      navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+    )
     super.onCreate(savedInstanceState)
     if (playerPreferences.videoOpenAnimation.get() == VideoOpenAnimation.None) {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -1056,6 +1059,8 @@ class PlayerActivity :
 
     if (shouldAutoHideSystemBars()) {
       scheduleSystemBarsAutoHide(delayMs = 250L)
+    } else {
+      showSystemBarsForControls()
     }
   }
 
@@ -1491,12 +1496,34 @@ class PlayerActivity :
 
   private fun setupSystemUI() {
     setLayoutInDisplayCutoutModeIfSupported(shortEdges = true)
+    windowInsetsController.isAppearanceLightStatusBars = false
+    windowInsetsController.isAppearanceLightNavigationBars = false
 
     // Set status bar color for when it will be shown (with controls)
     applyStatusBarColorIfNeeded()
 
-    // Always start with status bar hidden - it will show when controls are shown
-    hideSystemBarsForPlayback()
+    if (shouldAutoHideSystemBars()) {
+      hideSystemBarsForPlayback()
+    } else {
+      showSystemBarsForControls()
+    }
+  }
+
+  private fun showSystemBarsForControls() {
+    cancelSystemBarsAutoHide()
+    runCatching {
+      windowInsetsController.apply {
+        isAppearanceLightStatusBars = false
+        isAppearanceLightNavigationBars = false
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (playerPreferences.showSystemStatusBar.get()) {
+          show(WindowInsetsCompat.Type.statusBars())
+        }
+        if (playerPreferences.showSystemNavigationBar.get()) {
+          show(WindowInsetsCompat.Type.navigationBars())
+        }
+      }
+    }
   }
 
   @Suppress("DEPRECATION")
