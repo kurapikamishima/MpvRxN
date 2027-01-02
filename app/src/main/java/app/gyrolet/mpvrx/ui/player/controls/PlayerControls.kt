@@ -337,7 +337,7 @@ fun PlayerControls(
   }
 
   val transparentOverlay by animateFloatAsState(
-    if (controlsShown && !areControlsLocked) .8f else 0f,
+    if (controlsShown && !areControlsLocked) .40f else 0f,
     animationSpec = playerControlsExitAnimationSpec(),
     label = "controls_transparent_overlay",
   )
@@ -398,8 +398,8 @@ fun PlayerControls(
               .background(
                 Brush.verticalGradient(
                   Pair(0f, Color.Black),
-                  Pair(.4f, Color.Transparent),
-                  Pair(.6f, Color.Transparent),
+                  Pair(.22f, Color.Transparent),
+                  Pair(.78f, Color.Transparent),
                   Pair(1f, Color.Black),
                 ),
                 alpha = transparentOverlay,
@@ -1123,12 +1123,7 @@ fun PlayerControls(
             }
 
             else -> {
-              val buttonShadow =
-                Brush.radialGradient(
-                  0.0f to Color.Black.copy(alpha = 0.3f),
-                  0.7f to Color.Transparent,
-                  1.0f to Color.Transparent,
-                )
+              val canRestartOrGoPrevious = viewModel.hasPrevious() || (position ?: 0) > 3
 
               if ((playlistMode || isAudioFile) && viewModel.hasPlaylistSupport()) {
                 androidx.compose.foundation.layout.Row(
@@ -1141,19 +1136,18 @@ fun PlayerControls(
                         .size(56.dp)
                         .clip(CircleShape)
                         .clickable(
-                          enabled = viewModel.hasPrevious(),
-                          onClick = {
-                            resetControlsTimestamp = System.currentTimeMillis()
-                            if (viewModel.hasPrevious()) viewModel.playPrevious()
-                          },
-                        )
-                        .then(
-                          if (hideBackground) {
-                            Modifier.background(brush = buttonShadow, shape = CircleShape)
-                          } else {
-                            Modifier
-                          },
-                        ),
+                      enabled = canRestartOrGoPrevious,
+                      onClick = {
+                        resetControlsTimestamp = System.currentTimeMillis()
+                        if ((position ?: 0) > 3) {
+                          viewModel.seekTo(0)
+                        } else if (viewModel.hasPrevious()) {
+                          viewModel.playPrevious()
+                        } else {
+                          viewModel.seekTo(0)
+                        }
+                      },
+                    ),
                     shape = CircleShape,
                     color =
                       if (!hideBackground) {
