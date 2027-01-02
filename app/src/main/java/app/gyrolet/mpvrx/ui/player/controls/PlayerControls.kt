@@ -1175,7 +1175,7 @@ fun PlayerControls(
                       imageVector = Icons.Default.SkipPrevious,
                       contentDescription = "Previous",
                       tint =
-                        if (viewModel.hasPrevious()) {
+                        if (canRestartOrGoPrevious) {
                           if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface
                         } else {
                           if (hideBackground) {
@@ -1196,16 +1196,9 @@ fun PlayerControls(
                         .size(64.dp)
                         .clip(CircleShape)
                         .clickable(interaction, ripple(), onClick = {
-                          resetControlsTimestamp = System.currentTimeMillis()
-                          viewModel.pauseUnpause()
-                        })
-                        .then(
-                          if (hideBackground) {
-                            Modifier.background(brush = buttonShadow, shape = CircleShape)
-                          } else {
-                            Modifier
-                          },
-                        ),
+                      resetControlsTimestamp = System.currentTimeMillis()
+                      viewModel.pauseUnpause()
+                    }),
                     shape = CircleShape,
                     color =
                       if (!hideBackground) {
@@ -1242,13 +1235,6 @@ fun PlayerControls(
                           onClick = {
                             resetControlsTimestamp = System.currentTimeMillis()
                             if (viewModel.hasNext()) viewModel.playNext()
-                          },
-                        )
-                        .then(
-                          if (hideBackground) {
-                            Modifier.background(brush = buttonShadow, shape = CircleShape)
-                          } else {
-                            Modifier
                           },
                         ),
                     shape = CircleShape,
